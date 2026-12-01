@@ -2176,14 +2176,22 @@ def _sanitize_tel_number(raw_phone):
 
 
 def route_nearest_help(ranked_routes, per_type=5, radius_km=2.0):
-    """Locate nearest hospitals and police stations along the recommended route with callable numbers."""
+    """Locate nearest police, hospitals, pharmacies, blood banks, and fire stations along the route."""
+    empty_result = {
+        "hospitals": [],
+        "police": [],
+        "pharmacies": [],
+        "blood_banks": [],
+        "fire": [],
+        "all": [],
+    }
     if not ranked_routes:
-        return {"hospitals": [], "police": [], "all": []}
+        return empty_result
 
     route = ranked_routes[0]
     coordinates = (route.get("geometry") or {}).get("coordinates", [])
     if not coordinates:
-        return {"hospitals": [], "police": [], "all": []}
+        return empty_result
 
     step = max(1, len(coordinates) // 80)
     sampled = []
@@ -2195,7 +2203,7 @@ def route_nearest_help(ranked_routes, per_type=5, radius_km=2.0):
                 sampled.append((lat, lon))
 
     if not sampled:
-        return {"hospitals": [], "police": [], "all": []}
+        return empty_result
 
     def _collect(service_type, fallback_num, fallback_label):
         candidates = []
@@ -2216,17 +2224,31 @@ def route_nearest_help(ranked_routes, per_type=5, radius_km=2.0):
 
         within_radius = [c for c in candidates if c["distance_km"] <= radius_km]
         pool = within_radius if len(within_radius) >= per_type else candidates
-        pool.sort(key=lambda c: (c["distance_km"], not c["has_direct_phone"], c["name"].lower()))
+        pool.sort(
+            key=lambda c: (
+                c["distance_km"],
+                c["name"].lower().startswith("unknown"),
+                not c["has_direct_phone"],
+                c["name"].lower(),
+            )
+        )
         return pool[:per_type]
 
-    hospitals = _collect("hospital", "108", "Call 108 Ambulance")
-    police = _collect("police", "100", "Call 100 Police")
-
-    return {
-        "hospitals": hospitals,
-        "police": police,
-        "all": hospitals + police,
-    }
+    service_specs = [
+        ("hospital", "hospitals", "108", "Call 108 Ambulance"),
+        ("police", "police", "100", "Call 100 Police"),
+        ("pharmacy", "pharmacies", "104", "Call 104 Health Help"),
+        ("blood_bank", "blood_banks", "104", "Call 104 Blood Help"),
+        ("fire", "fire", "101", "Call 101 Fire"),
+    ]
+    result = {}
+    all_items = []
+    for svc_type, out_key, fallback_num, fallback_label in service_specs:
+        items = _collect(svc_type, fallback_num, fallback_label)
+        result[out_key] = items
+        all_items.extend(items)
+    result["all"] = all_items
+    return result
 
 
 # ============================================================

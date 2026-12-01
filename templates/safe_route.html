@@ -650,6 +650,50 @@
         background: #1D4ED8;
     }
 
+    .sr-call-btn.pharmacy {
+        background: #0D9488;
+    }
+
+    .sr-call-btn.blood {
+        background: #B91C1C;
+    }
+
+    .sr-call-btn.fire {
+        background: #EA580C;
+    }
+
+    .sr-leg-btn.layer-on {
+        color: #FFFFFF;
+        border-color: transparent;
+    }
+
+    .sr-help-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .sr-help-tab {
+        padding: 7px 14px;
+        border-radius: 999px;
+        border: 1px solid #F3D9DE;
+        background: #FAF7F8;
+        color: #6B5559;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .sr-help-tab.active {
+        background: #D6203A;
+        color: #FFFFFF;
+        border-color: #D6203A;
+    }
+
     .sr-call-btn:hover {
         filter: brightness(0.92);
     }
@@ -895,8 +939,20 @@
                 <button type="button" class="sr-leg-btn" onclick="resetCompareView()">
                     <i class="fa-solid fa-eye"></i> Compare Both
                 </button>
-                <button type="button" class="sr-leg-btn" id="btnToggleHelpMarkers">
-                    <i class="fa-solid fa-hospital" style="color:#059669;"></i> <span>Hide Police &amp; Hospitals</span>
+                <button type="button" class="sr-leg-btn layer-on" id="btnLayerPolice" data-help-toggle="police" style="background:#1D4ED8; color:#FFFFFF;">
+                    <i class="fa-solid fa-shield-halved"></i> Police ({{ (route_result.nearest_help.police or [])|length }})
+                </button>
+                <button type="button" class="sr-leg-btn layer-on" id="btnLayerHospital" data-help-toggle="hospital" style="background:#059669; color:#FFFFFF;">
+                    <i class="fa-solid fa-hospital"></i> Hospitals ({{ (route_result.nearest_help.hospitals or [])|length }})
+                </button>
+                <button type="button" class="sr-leg-btn" id="btnLayerPharmacy" data-help-toggle="pharmacy">
+                    <i class="fa-solid fa-prescription-bottle-medical" style="color:#0D9488;"></i> Pharmacies ({{ (route_result.nearest_help.pharmacies or [])|length }})
+                </button>
+                <button type="button" class="sr-leg-btn" id="btnLayerBloodBank" data-help-toggle="blood_bank">
+                    <i class="fa-solid fa-droplet" style="color:#B91C1C;"></i> Blood Banks ({{ (route_result.nearest_help.blood_banks or [])|length }})
+                </button>
+                <button type="button" class="sr-leg-btn" id="btnLayerFire" data-help-toggle="fire">
+                    <i class="fa-solid fa-fire-extinguisher" style="color:#EA580C;"></i> Fire Stations ({{ (route_result.nearest_help.fire or [])|length }})
                 </button>
                 <button type="button" class="sr-leg-btn" id="btnToggleAllHotspots">
                     <i class="fa-solid fa-triangle-exclamation" style="color:#D6203A;"></i> <span>Show All {{ route_result.hotspots|length }} Hotspots</span>
@@ -928,73 +984,70 @@
         <div id="turnStepsList" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px;"></div>
     </section>
 
-    {% if route_result.nearest_help and (route_result.nearest_help.hospitals or route_result.nearest_help.police) %}
+    {% if route_result.nearest_help and route_result.nearest_help.all %}
     <section class="sr-help-panel">
         <div class="sr-help-header">
             <div>
                 <h2 style="font-size: 18px; font-weight: 800; color: #1F1315;">
                     <i class="fa-solid fa-phone-volume" style="color:#D6203A; margin-right:6px;"></i>
-                    Nearest Police Stations &amp; Hospitals Along Route (Click to Locate &amp; Call)
+                    Nearest Emergency Services Along Route (Click to Locate &amp; Call)
                 </h2>
                 <p style="font-size: 13px; color: #6B5559; margin-top: 2px;">
-                    Click any facility or its map pin to locate it on the route and place an immediate call.
+                    Toggle Police Stations, Hospitals, Pharmacies, Blood Banks, or Fire Stations on the map or click Locate below.
                 </p>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                <a href="tel:100" class="sr-call-btn police"><i class="fa-solid fa-shield-halved"></i> Quick Dial 100 Police</a>
-                <a href="tel:108" class="sr-call-btn"><i class="fa-solid fa-truck-medical"></i> Quick Dial 108 Ambulance</a>
+                <a href="tel:100" class="sr-call-btn police"><i class="fa-solid fa-shield-halved"></i> 100 Police</a>
+                <a href="tel:108" class="sr-call-btn"><i class="fa-solid fa-truck-medical"></i> 108 Ambulance</a>
+                <a href="tel:101" class="sr-call-btn fire"><i class="fa-solid fa-fire-extinguisher"></i> 101 Fire</a>
+                <a href="tel:104" class="sr-call-btn pharmacy"><i class="fa-solid fa-kit-medical"></i> 104 Health/Blood</a>
                 <a href="tel:112" class="sr-call-btn" style="background:#8F1226;"><i class="fa-solid fa-phone"></i> 112 SOS</a>
             </div>
         </div>
 
-        <div class="sr-help-grid">
-            <!-- Nearest Police Stations -->
-            <div class="sr-help-col">
-                <div class="sr-help-col-title">
-                    <span><i class="fa-solid fa-shield-halved" style="color:#1D4ED8; margin-right:6px;"></i>Nearest Police Stations</span>
-                    <span style="font-size:12px; color:#6B5559;">{{ route_result.nearest_help.police|length }} along route</span>
-                </div>
-                {% for p in route_result.nearest_help.police %}
-                <div class="sr-help-item">
-                    <div class="sr-help-info" onclick="focusHelpMarker('police', {{ p.id }})">
-                        <div class="sr-help-name">{{ p.name }}</div>
-                        <div class="sr-help-meta">{{ p.distance_km }} km from route{% if p.address %} &middot; {{ p.address }}{% endif %}</div>
-                    </div>
-                    <div class="sr-help-actions">
-                        <button type="button" class="sr-locate-btn" onclick="focusHelpMarker('police', {{ p.id }})">
-                            <i class="fa-solid fa-location-crosshairs"></i> Locate
-                        </button>
-                        <a href="tel:{{ p.call_number }}" class="sr-call-btn police">
-                            <i class="fa-solid fa-phone"></i> {{ p.call_label }}
-                        </a>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
+        <div class="sr-help-tabs">
+            <button type="button" class="sr-help-tab active" data-help-tab="all">All Services ({{ route_result.nearest_help.all|length }})</button>
+            <button type="button" class="sr-help-tab" data-help-tab="police"><i class="fa-solid fa-shield-halved" style="color:#1D4ED8;"></i> Police ({{ route_result.nearest_help.police|length }})</button>
+            <button type="button" class="sr-help-tab" data-help-tab="hospital"><i class="fa-solid fa-hospital" style="color:#059669;"></i> Hospitals ({{ route_result.nearest_help.hospitals|length }})</button>
+            <button type="button" class="sr-help-tab" data-help-tab="pharmacy"><i class="fa-solid fa-prescription-bottle-medical" style="color:#0D9488;"></i> Pharmacies ({{ route_result.nearest_help.pharmacies|length }})</button>
+            <button type="button" class="sr-help-tab" data-help-tab="blood_bank"><i class="fa-solid fa-droplet" style="color:#B91C1C;"></i> Blood Banks ({{ route_result.nearest_help.blood_banks|length }})</button>
+            <button type="button" class="sr-help-tab" data-help-tab="fire"><i class="fa-solid fa-fire-extinguisher" style="color:#EA580C;"></i> Fire Stations ({{ route_result.nearest_help.fire|length }})</button>
+        </div>
 
-            <!-- Nearest Hospitals -->
-            <div class="sr-help-col">
+        <div class="sr-help-grid">
+            {% set help_sections = [
+                ('police', 'Nearest Police Stations', 'fa-shield-halved', '#1D4ED8', 'police', route_result.nearest_help.police),
+                ('hospital', 'Nearest Hospitals', 'fa-hospital', '#059669', '', route_result.nearest_help.hospitals),
+                ('pharmacy', 'Nearest Pharmacies', 'fa-prescription-bottle-medical', '#0D9488', 'pharmacy', route_result.nearest_help.pharmacies),
+                ('blood_bank', 'Nearest Blood Banks', 'fa-droplet', '#B91C1C', 'blood', route_result.nearest_help.blood_banks),
+                ('fire', 'Nearest Fire Stations', 'fa-fire-extinguisher', '#EA580C', 'fire', route_result.nearest_help.fire)
+            ] %}
+            {% for sec_kind, sec_title, sec_icon, sec_color, btn_cls, sec_items in help_sections %}
+            {% if sec_items %}
+            <div class="sr-help-col" data-help-col="{{ sec_kind }}">
                 <div class="sr-help-col-title">
-                    <span><i class="fa-solid fa-hospital" style="color:#059669; margin-right:6px;"></i>Nearest Hospitals</span>
-                    <span style="font-size:12px; color:#6B5559;">{{ route_result.nearest_help.hospitals|length }} along route</span>
+                    <span><i class="fa-solid {{ sec_icon }}" style="color:{{ sec_color }}; margin-right:6px;"></i>{{ sec_title }}</span>
+                    <span style="font-size:12px; color:#6B5559;">{{ sec_items|length }} along route</span>
                 </div>
-                {% for h in route_result.nearest_help.hospitals %}
+                {% for item in sec_items %}
                 <div class="sr-help-item">
-                    <div class="sr-help-info" onclick="focusHelpMarker('hospital', {{ h.id }})">
-                        <div class="sr-help-name">{{ h.name }}</div>
-                        <div class="sr-help-meta">{{ h.distance_km }} km from route{% if h.address %} &middot; {{ h.address }}{% endif %}</div>
+                    <div class="sr-help-info" onclick="focusHelpMarker('{{ sec_kind }}', {{ item.id }})">
+                        <div class="sr-help-name">{{ item.name }}</div>
+                        <div class="sr-help-meta">{{ item.distance_km }} km from route{% if item.address %} &middot; {{ item.address }}{% endif %}</div>
                     </div>
                     <div class="sr-help-actions">
-                        <button type="button" class="sr-locate-btn" onclick="focusHelpMarker('hospital', {{ h.id }})">
+                        <button type="button" class="sr-locate-btn" onclick="focusHelpMarker('{{ sec_kind }}', {{ item.id }})">
                             <i class="fa-solid fa-location-crosshairs"></i> Locate
                         </button>
-                        <a href="tel:{{ h.call_number }}" class="sr-call-btn">
-                            <i class="fa-solid fa-phone"></i> {{ h.call_label }}
+                        <a href="tel:{{ item.call_number }}" class="sr-call-btn {{ btn_cls }}">
+                            <i class="fa-solid fa-phone"></i> {{ item.call_label }}
                         </a>
                     </div>
                 </div>
                 {% endfor %}
             </div>
+            {% endif %}
+            {% endfor %}
         </div>
     </section>
     {% endif %}
@@ -1067,7 +1120,7 @@
     const destLoc = {{ route_result.destination|tojson|safe }};
     const allHotspots = {{ (route_result.hotspots or [])|tojson|safe }};
     const routeHotspots = {{ ((route_result.comparison.route_hotspots if route_result.comparison else []) or [])|tojson|safe }};
-    const nearestHelp = {{ (route_result.nearest_help or {'hospitals': [], 'police': [], 'all': []})|tojson|safe }};
+    const nearestHelp = {{ (route_result.nearest_help or {'hospitals': [], 'police': [], 'pharmacies': [], 'blood_banks': [], 'fire': [], 'all': []})|tojson|safe }};
 
     const map = L.map("routeMap", {
         zoomControl: true
@@ -1198,30 +1251,37 @@
         }).addTo(map).on("click", () => selectRoute(r.id));
     });
 
-    // Nearest Hospitals & Police Stations along the route (clickable to locate & call)
-    const helpMarkerLayer = L.layerGroup().addTo(map);
+    // Nearest Police, Hospitals, Pharmacies, Blood Banks, and Fire Stations (toggleable + click-to-call)
+    const HELP_META = {
+        police: { title: "Nearest Police Station", color: "#1D4ED8", icon: "fa-shield-halved", fallbackNum: "100", fallbackCall: "Call 100 Police", defaultOn: true, items: nearestHelp.police || [] },
+        hospital: { title: "Nearest Hospital", color: "#059669", icon: "fa-hospital", fallbackNum: "108", fallbackCall: "Call 108 Ambulance", defaultOn: true, items: nearestHelp.hospitals || [] },
+        pharmacy: { title: "Nearest Pharmacy", color: "#0D9488", icon: "fa-prescription-bottle-medical", fallbackNum: "104", fallbackCall: "Call 104 Health Help", defaultOn: false, items: nearestHelp.pharmacies || [] },
+        blood_bank: { title: "Nearest Blood Bank", color: "#B91C1C", icon: "fa-droplet", fallbackNum: "104", fallbackCall: "Call 104 Blood Help", defaultOn: false, items: nearestHelp.blood_banks || [] },
+        fire: { title: "Nearest Fire Station", color: "#EA580C", icon: "fa-fire-extinguisher", fallbackNum: "101", fallbackCall: "Call 101 Fire", defaultOn: false, items: nearestHelp.fire || [] }
+    };
+
+    const helpLayers = {};
+    const helpLayerState = {};
     const helpMarkersByKey = {};
 
     function renderHelpMarker(item, kind) {
         if (typeof item.latitude !== "number" || typeof item.longitude !== "number") return;
-        const isPolice = (kind === "police");
-        const bg = isPolice ? "#1D4ED8" : "#059669";
-        const iconCls = isPolice ? "fa-shield-halved" : "fa-hospital";
+        const meta = HELP_META[kind];
         const key = `${kind}-${item.id}`;
-        const telNumber = item.call_number || (isPolice ? "100" : "108");
-        const callText = item.has_direct_phone ? `Call ${item.phone}` : (isPolice ? "Call 100 Police" : "Call 108 Ambulance");
+        const telNumber = item.call_number || meta.fallbackNum;
+        const callText = item.has_direct_phone ? `Call ${item.phone}` : meta.fallbackCall;
         const addrLine = item.address ? `<div style="font-size:11.5px; color:#6B5559; margin-top:2px;">${escapeHtml(item.address)}</div>` : "";
 
         const popupHtml = `
             <div style="min-width:220px;">
-                <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:${bg}; margin-bottom:2px;">
-                    ${isPolice ? "Nearest Police Station" : "Nearest Hospital"}
+                <div style="font-size:10.5px; font-weight:800; text-transform:uppercase; color:${meta.color}; margin-bottom:2px;">
+                    ${meta.title}
                 </div>
                 <strong style="font-size:13.5px; color:#1F1315;">${escapeHtml(item.name)}</strong>
                 <div style="font-size:12px; color:#6B5559; margin-top:2px;">${item.distance_km} km from route</div>
                 ${addrLine}
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:9px;">
-                    <a href="tel:${escapeHtml(telNumber)}" style="background:${bg}; color:#FFFFFF !important; padding:6px 11px; border-radius:999px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
+                    <a href="tel:${escapeHtml(telNumber)}" style="background:${meta.color}; color:#FFFFFF !important; padding:6px 11px; border-radius:999px; font-size:11.5px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
                         <i class="fa-solid fa-phone"></i> ${escapeHtml(callText)}
                     </a>
                     <a href="tel:112" style="background:#8F1226; color:#FFFFFF !important; padding:6px 10px; border-radius:999px; font-size:11.5px; font-weight:800; text-decoration:none;">
@@ -1237,41 +1297,75 @@
         const m = L.marker([item.latitude, item.longitude], {
             icon: L.divIcon({
                 className: "sg-help-marker",
-                html: `<div style="background:${bg}; width:26px; height:26px; border-radius:50%; border:2px solid #FFFFFF; display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:11px; box-shadow:0 3px 8px rgba(0,0,0,0.32); cursor:pointer;"><i class="fa-solid ${iconCls}"></i></div>`,
+                html: `<div style="background:${meta.color}; width:26px; height:26px; border-radius:50%; border:2px solid #FFFFFF; display:flex; align-items:center; justify-content:center; color:#FFFFFF; font-size:11px; box-shadow:0 3px 8px rgba(0,0,0,0.32); cursor:pointer;"><i class="fa-solid ${meta.icon}"></i></div>`,
                 iconSize: [26, 26],
                 iconAnchor: [13, 13]
             })
-        }).addTo(helpMarkerLayer).bindPopup(popupHtml);
+        }).addTo(helpLayers[kind]).bindPopup(popupHtml);
 
         helpMarkersByKey[key] = m;
     }
 
-    (nearestHelp.police || []).forEach(p => renderHelpMarker(p, "police"));
-    (nearestHelp.hospitals || []).forEach(h => renderHelpMarker(h, "hospital"));
-
-    const toggleHelpBtn = document.getElementById("btnToggleHelpMarkers");
-    let showingHelpMarkers = true;
-    if (toggleHelpBtn) {
-        toggleHelpBtn.addEventListener("click", () => {
-            showingHelpMarkers = !showingHelpMarkers;
-            if (showingHelpMarkers) {
-                helpMarkerLayer.addTo(map);
-                toggleHelpBtn.querySelector("span").textContent = "Hide Police & Hospitals";
+    function setHelpLayerVisible(kind, visible) {
+        const layer = helpLayers[kind];
+        const meta = HELP_META[kind];
+        if (!layer || !meta) return;
+        helpLayerState[kind] = visible;
+        if (visible) {
+            layer.addTo(map);
+        } else {
+            map.removeLayer(layer);
+        }
+        const btn = document.querySelector(`[data-help-toggle="${kind}"]`);
+        if (btn) {
+            const icon = btn.querySelector("i");
+            if (visible) {
+                btn.classList.add("layer-on");
+                btn.style.background = meta.color;
+                btn.style.color = "#FFFFFF";
+                if (icon) icon.style.color = "#FFFFFF";
             } else {
-                map.removeLayer(helpMarkerLayer);
-                toggleHelpBtn.querySelector("span").textContent = "Show Police & Hospitals";
+                btn.classList.remove("layer-on");
+                btn.style.background = "#FAF7F8";
+                btn.style.color = "#1F1315";
+                if (icon) icon.style.color = meta.color;
+            }
+        }
+    }
+
+    Object.keys(HELP_META).forEach(kind => {
+        helpLayers[kind] = L.layerGroup();
+        helpLayerState[kind] = HELP_META[kind].defaultOn;
+        HELP_META[kind].items.forEach(item => renderHelpMarker(item, kind));
+        setHelpLayerVisible(kind, HELP_META[kind].defaultOn);
+    });
+
+    document.querySelectorAll("[data-help-toggle]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const kind = btn.dataset.helpToggle;
+            setHelpLayerVisible(kind, !helpLayerState[kind]);
+        });
+    });
+
+    document.querySelectorAll("[data-help-tab]").forEach(tab => {
+        tab.addEventListener("click", () => {
+            const chosen = tab.dataset.helpTab;
+            document.querySelectorAll("[data-help-tab]").forEach(t => t.classList.toggle("active", t === tab));
+            document.querySelectorAll("[data-help-col]").forEach(col => {
+                col.style.display = (chosen === "all" || col.dataset.helpCol === chosen) ? "flex" : "none";
+            });
+            if (chosen !== "all" && !helpLayerState[chosen]) {
+                setHelpLayerVisible(chosen, true);
             }
         });
-    }
+    });
 
     window.focusHelpMarker = function(kind, id) {
         const key = `${kind}-${id}`;
         const marker = helpMarkersByKey[key];
         if (!marker) return;
-        if (!showingHelpMarkers) {
-            helpMarkerLayer.addTo(map);
-            showingHelpMarkers = true;
-            if (toggleHelpBtn) toggleHelpBtn.querySelector("span").textContent = "Hide Police & Hospitals";
+        if (!helpLayerState[kind]) {
+            setHelpLayerVisible(kind, true);
         }
         map.setView(marker.getLatLng(), Math.max(map.getZoom(), 14), { animate: true });
         marker.openPopup();

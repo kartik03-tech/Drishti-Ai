@@ -24,6 +24,12 @@ assert b"Side-by-Side Route Comparison" in r2.data
 assert b"Show Both Routes Equally" in r2.data
 assert b"Nearest Police Stations" in r2.data
 assert b"Nearest Hospitals" in r2.data
+assert b"Nearest Pharmacies" in r2.data
+assert b"Nearest Blood Banks" in r2.data
+assert b"Nearest Fire Stations" in r2.data
+assert b"btnLayerPharmacy" in r2.data
+assert b"btnLayerBloodBank" in r2.data
+assert b"btnLayerFire" in r2.data
 assert b"tel:" in r2.data
 assert b"Turn-by-Turn Directions" in r2.data
 assert b"https://www.google.com/maps/dir/" in r2.data
@@ -52,8 +58,10 @@ assert comparison.get("best_route_id") == 1
 assert len(comparison.get("reasons", [])) >= 1
 assert len(nearest_help.get("hospitals", [])) >= 1
 assert len(nearest_help.get("police", [])) >= 1
-assert all(h.get("call_number") for h in nearest_help["hospitals"])
-assert all(p.get("call_number") for p in nearest_help["police"])
+assert len(nearest_help.get("pharmacies", [])) >= 1
+assert len(nearest_help.get("blood_banks", [])) >= 1
+assert len(nearest_help.get("fire", [])) >= 1
+assert all(item.get("call_number") for item in nearest_help.get("all", []))
 
 for idx, r in enumerate(routes):
     print(f"   Route #{r['id']} ({r.get('badge')}): {r['distance_km']} km, {r['duration_minutes']} mins, Safety Score: {r['safety_score']}/10, Blackspots: {r['hotspots_count']}")
